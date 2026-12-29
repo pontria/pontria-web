@@ -26,8 +26,8 @@
   },
   "dependencies": {
     "@tailwindcss/postcss": "4.3.3",
-    "fumadocs-core": "16.8.5",
-    "fumadocs-ui": "16.8.5",
+    "fumadocs-core": "17.0.7",
+    "fumadocs-ui": "17.0.7",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -37,6 +37,6 @@
     "@types/node": "26.6.6",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "typescript": "5.9.3"
+    "typescript": "7.1.2"
   }
 }
