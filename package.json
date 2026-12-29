@@ -1,0 +1,42 @@
+{
+  "name": "pontria-web",
+  "version": "0.1.0-alpha.1",
+  "private": true,
+  "description": "Public website and documentation for Pontria, the open-source self-hosted control plane for Linux servers, Docker, PostgreSQL HA and Redis HA.",
+  "license": "Apache-2.0",
+  "author": "Pontria contributors",
+  "homepage": "https://github.com/pontria/pontria-web#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/pontria/pontria-web.git"
+  },
+  "bugs": {
+    "url": "https://github.com/pontria/pontria-web/issues"
+  },
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": "^26.15.1"
+  },
+  "scripts": {
+    "dev": "next dev --port 5173",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@tailwindcss/postcss": "4.3.3",
+    "fumadocs-core": "16.8.5",
+    "fumadocs-ui": "16.8.5",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwindcss": "4.3.3"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "typescript": "5.9.3"
+  }
+}

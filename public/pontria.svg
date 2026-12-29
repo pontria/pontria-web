@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="189 153 880 880">
+  <title>Pontria</title>
+  <style>
+    path { fill: #141416; }
+    @media (prefers-color-scheme: dark) {
+      path { fill: #f9f9fa; }
+    }
+  </style>
+  <path fill="#141416" fill-rule="evenodd" d="M244 208H750C910 208 1014 309 1014 452S910 697 750 697H419V978H244Z M308 556C371 440 485 368 615 368S859 440 922 556Z"/>
+</svg>

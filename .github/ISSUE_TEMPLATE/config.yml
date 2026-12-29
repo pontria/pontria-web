@@ -1,0 +1,12 @@
+blank_issues_enabled: false
+
+contact_links:
+  - name: Report a Pontria application vulnerability
+    url: https://github.com/pontria/pontria/security/advisories/new
+    about: Do not open a public issue for a vulnerability in the Pontria application. Follow the Pontria SECURITY.md.
+  - name: Pontria application repository
+    url: https://github.com/pontria/pontria
+    about: Source code, releases, deployment, and operations documentation for the Pontria application.
+  - name: Website documentation source
+    url: https://github.com/pontria/pontria-web/tree/main/app/docs/content
+    about: Browse the typed documentation content used by this website.

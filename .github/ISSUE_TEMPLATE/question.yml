@@ -1,0 +1,47 @@
+name: Documentation question
+description: Ask a question about the website content, documentation, or contribution workflow.
+title: "[Question]: "
+labels: ["question", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check the [website documentation source](../app/docs/content) and the [Pontria README](https://github.com/pontria/pontria#readme) first.
+        For questions about installing, configuring, or operating the Pontria application, use the [application repository](https://github.com/pontria/pontria/issues/new/choose).
+        Never publish secrets, private keys, or backups in a public issue.
+
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: Describe precisely what you are trying to do and where you are stuck.
+    validations:
+      required: true
+
+  - type: input
+    id: page
+    attributes:
+      label: Page or guide
+      description: Which page or documentation article is your question about?
+      placeholder: /docs/get-started/install
+    validations:
+      required: false
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Context and configuration
+      description: Browser, environment, redacted configuration snippets, and useful logs.
+      render: shell
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I checked the documentation and searched for a similar question.
+          required: true
+        - label: I removed all secrets and sensitive data from this message.
+          required: true

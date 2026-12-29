@@ -1,0 +1,71 @@
+name: Feature request
+description: Suggest a website, documentation, or content improvement.
+title: "[Feature]: "
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for sharing your idea! Describe the need or problem before the technical solution.
+        Changes must remain consistent with the published Pontria features and safety guidance (idempotent plans, typed SSH commands, secrets out of logs and screenshots).
+        For product features in the application itself, use https://github.com/pontria/pontria instead.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or need
+      description: Which page, guide, or workflow is unclear, missing, or difficult to use?
+      placeholder: As a reader or contributor, I would like to ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: Describe the expected content, structure, or behavior.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other approaches, workarounds, or existing pages.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      options:
+        - Landing page
+        - Features page
+        - Security page
+        - Documentation content
+        - Documentation navigation or search
+        - Layout, styling, or responsiveness
+        - Accessibility
+        - Build, CI, or tooling
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Context and additional details
+      description: Mockups, screenshots, references, or related pages.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched for a similar request before opening this one.
+          required: true
+        - label: This request contains no secrets or sensitive information.
+          required: true

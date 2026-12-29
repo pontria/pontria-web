@@ -1,0 +1,92 @@
+name: Bug report
+description: Broken page, layout issue, incorrect documentation, or regression on the Pontria website.
+title: "[Bug]: "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for contributing! Before opening this issue, make sure it is not a duplicate and that you are not reporting a security vulnerability (see SECURITY.md).
+        Remove all secrets from logs, screenshots, and configuration (SSH keys, credentials, tokens, master key).
+        If the problem is in the Pontria application itself, report it in https://github.com/pontria/pontria instead.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Problem description
+      description: What happens? What should happen instead?
+      placeholder: Describe the bug clearly and concisely.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Minimal, deterministic steps to observe the problem, including the affected page URL.
+      placeholder: |
+        1. Go to ...
+        2. Click on ...
+        3. Observe ...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      options:
+        - Landing page
+        - Features page
+        - Security page
+        - Documentation content
+        - Documentation navigation or search
+        - Layout, styling, or responsiveness
+        - Accessibility
+        - Links or assets
+        - Build, CI, or tooling
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: url
+    attributes:
+      label: Page URL or path
+      description: Which page or documentation article is affected?
+      placeholder: /docs/get-started/install
+    validations:
+      required: false
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser, OS, theme, viewport, and locale when relevant.
+      placeholder: |
+        - OS / browser:
+        - Viewport:
+        - Theme:
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs and useful details
+      description: Redacted logs, console errors, screenshots, or commit details.
+      render: shell
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched for a similar issue before opening this one.
+          required: true
+        - label: I removed all secrets and sensitive data from this report.
+          required: true
+        - label: This report is not about a security vulnerability (see SECURITY.md).
+          required: true

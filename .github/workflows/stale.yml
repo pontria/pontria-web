@@ -1,0 +1,43 @@
+name: Stale
+
+on:
+  schedule:
+    - cron: "30 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  stale:
+    name: Clean up inactive issues and pull requests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Stale
+        uses: actions/stale@5bef64f19d7facfb25b37b414482c7164d639639 # v9.1.0
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+          stale-issue-message: |
+            This issue has not seen any activity for a while and is now marked as stale.
+            Please let us know whether it is still relevant or provide the missing information; it will be closed automatically if there is no response.
+          close-issue-message: |
+            This issue is closed due to inactivity. It can be reopened if the problem persists with the requested information.
+          stale-pr-message: |
+            This pull request has been inactive for a while. Please update it, respond to feedback, or let us know if you want to continue the contribution.
+          close-pr-message: |
+            This pull request is closed due to inactivity. It can be reopened once the branch is ready.
+          days-before-issue-stale: 60
+          days-before-issue-close: 14
+          days-before-pr-stale: 45
+          days-before-pr-close: 14
+          stale-issue-label: stale
+          stale-pr-label: stale
+          exempt-issue-labels: pinned,security,roadmap,good first issue,help wanted
+          exempt-pr-labels: pinned,security,work-in-progress
+          exempt-all-milestones: true
+          remove-stale-when-updated: true
+          operations-per-run: 200
