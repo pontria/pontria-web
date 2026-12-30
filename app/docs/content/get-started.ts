@@ -82,7 +82,7 @@ volumes:
         id: 'update',
         title: 'Update Pontria',
         blocks: [
-          { type: 'p', text: '`:latest` follows the latest published release, including prereleases. Back up the control plane before updating and keep the same volume and secrets.' },
+          { type: 'p', text: 'Stable releases update `:latest` automatically. The current alpha was tagged manually. Future prereleases do not move the tag automatically. Back up the control plane before updating and keep the same volume and secrets.' },
           { type: 'code', code: 'docker compose pull pontria\ndocker compose up -d --wait pontria' },
         ],
       },
@@ -163,7 +163,7 @@ volumes:
         id: 'verify',
         title: 'Verify and upgrade',
         blocks: [
-          { type: 'p', text: 'Check `/api/v1/health/ready` over HTTPS and confirm that live operation updates reach the browser. Use **Pull latest and restart** to apply a new release to the same resource. Keep the existing volume. To pin an installation, replace `:latest` with a version tag or digest.' },
+          { type: 'p', text: 'Check `/api/v1/health/ready` over HTTPS and confirm that live operation updates reach the browser. Use **Pull latest and restart** to pull the current `:latest` image and keep the existing volume. Stable releases update `:latest` automatically. The current alpha was tagged manually. To pin an installation, replace `:latest` with a version tag or digest.' },
           { type: 'p', text: 'The image was verified on a fresh standalone Docker Compose deployment. Verify generated variables, HTTPS sign-in, and streaming on your Coolify instance.' },
           { type: 'cards', items: [
             { title: 'Install with Docker Compose', text: 'Set up Pontria on a standalone Docker host.', href: '/docs/get-started/install' },
