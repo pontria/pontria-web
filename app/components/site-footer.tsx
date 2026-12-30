@@ -26,7 +26,7 @@ const columns = [
     title: 'Documentation',
     links: [
       { label: 'Documentation home', href: '/docs' },
-      { label: 'Connect a server', href: '/docs/get-started/first-server' },
+      { label: 'Server inventory', href: '/docs/infrastructure/servers' },
       { label: 'PostgreSQL HA', href: '/docs/databases/postgresql' },
       { label: 'Redis HA', href: '/docs/databases/redis' },
       { label: 'Backups', href: '/docs/operations/backups' },
