@@ -1,118 +1,62 @@
-import { APP_REPO_URL, RELEASE_VERSION } from '../../site-config'
+import { RELEASE_VERSION } from '../../site-config'
 import type { DocPage } from './types'
 
 export const getStartedPages: DocPage[] = [
   {
     slug: 'install',
     title: 'Install Pontria with Docker Compose',
-    description: 'Run the self-hosted control plane with Docker Compose, create the first administrator, and verify the service.',
-    engines: [
-      { name: 'Docker Engine', role: 'Builds and runs the control plane container' },
-      { name: 'Docker Compose', role: 'Starts the single-container stack' },
-      { name: 'SQLite + Prisma', role: 'Embedded database under /data' },
-      { name: 'Better Auth', role: 'Session-based administrator login' },
-    ],
-    image: { src: '/dashboard/overview.webp', alt: 'Pontria overview after installation with resource counts, cluster health and alerts' },
+    description: 'Start Pontria from its public Docker image and create the first administrator.',
+    image: { src: '/dashboard/overview.webp', alt: 'Pontria overview after installation' },
     intro: [
-      'Pontria runs as a single self-hosted container that serves the web console, the versioned Hono API, and the operation worker. Its state lives in one persistent `/data` volume containing the SQLite database, encrypted secrets, and local backups.',
-      'This tutorial installs Pontria on a Linux host with Docker Engine and Docker Compose, then verifies readiness and creates the first administrator.',
+      'You need Docker Engine and Docker Compose. The public image includes the panel and worker, and the named volume stores the SQLite database and encrypted secrets.',
     ],
     sections: [
       {
-        id: 'requirements',
-        title: 'Before you start',
-        blocks: [
-          {
-            type: 'list',
-            items: [
-              'A Linux host with Docker Engine and Docker Compose v2 installed.',
-              'A checkout of the Pontria application repository.',
-              'Outbound SSH access from the control plane to the Linux servers you want to manage.',
-              'For remote access: an HTTPS reverse proxy in front of port `3000`. Keep Pontria on loopback or a private network until the proxy is ready.',
-            ],
-          },
-          {
-            type: 'callout',
-            tone: 'note',
-            title: 'What happens to your infrastructure if the panel stops?',
-            text: 'PostgreSQL (Patroni + etcd), Redis (Sentinel), HAProxy, and PgBouncer keep running on the managed hosts. The local pgBackRest timer also keeps taking PostgreSQL backups. Restarting Pontria lets the worker observe the real state before any mutation.',
-          },
-        ],
-      },
-      {
         id: 'prepare',
-        title: 'Prepare the image and environment',
+        title: 'Create the Compose file',
         blocks: [
-          {
-            type: 'p',
-            text: 'Clone the repository, then copy the release environment template to a private file at the repository root. You can either build the image locally or pin a published GHCR image digest.',
-          },
+          { type: 'p', text: 'Create a dedicated directory and save this file as `compose.yaml`. It binds the panel to localhost.' },
           {
             type: 'code',
-            code: 'git clone ' + APP_REPO_URL + ' pontria\ncd pontria\ncp infra/release/release.env.example .env.release',
-            caption: 'Shell · repository root',
-          },
-          {
-            type: 'p',
-            text: 'The optional local build uses `infra/control-plane/Dockerfile` and produces a non-root image named `pontria:local`.',
-          },
-          {
-            type: 'code',
-            code: 'docker build -f infra/control-plane/Dockerfile -t pontria:local .',
-            caption: 'Shell · build the control plane image',
+            caption: 'compose.yaml',
+            code: `services:
+  pontria:
+    image: ghcr.io/pontria/pontria:${RELEASE_VERSION}
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - pontria-data:/data
+
+volumes:
+  pontria-data:`,
           },
         ],
       },
       {
         id: 'configure',
-        title: 'Configure the control plane',
+        title: 'Generate the setup credentials',
         blocks: [
-          {
-            type: 'p',
-            text: 'Open `.env.release` and set the required values. Secrets must be generated independently and never committed to Git.',
-          },
-          {
-            type: 'table',
-            head: ['Variable', 'What to enter'],
-            rows: [
-              ['`HA_MANAGER_IMAGE`', 'Use the public release image by default. Set to `pontria:local` for a local build, or pin the published digest.'],
-              ['`BETTER_AUTH_URL`', 'Exact public origin of the panel, for example `https://pontria.example.com`. Use HTTPS behind a reverse proxy.'],
-              ['`BETTER_AUTH_SECRET`', 'At least 32 random bytes. The `_FILE` variant is supported.'],
-              ['`HA_MASTER_KEY`', '32 random bytes encoded in base64. Store it separately from `/data` and from backups.'],
-              ['`HA_BOOTSTRAP_TOKEN`', 'One-time token for the first administrator setup. Remove it after setup.'],
-            ],
-          },
+          { type: 'p', text: 'Run this once in the same directory. Save the master key separately from the data volume and backups.' },
           {
             type: 'code',
-            code: 'openssl rand -base64 32   # BETTER_AUTH_SECRET\nopenssl rand -base64 32   # HA_MASTER_KEY\nopenssl rand -hex 32      # HA_BOOTSTRAP_TOKEN',
-            caption: 'Shell · generate independent values',
-          },
-          {
-            type: 'callout',
-            tone: 'warning',
-            title: 'Keep the master key outside /data',
-            text: '`HA_MASTER_KEY` encrypts the vault that contains SSH keys, cluster credentials, backup keys, and stored secrets. Without it, a copy of `/data` cannot be recovered.',
+            code: `(
+  set -eC
+  umask 077
+  printf 'BETTER_AUTH_URL=http://127.0.0.1:3000\nBETTER_AUTH_SECRET=%s\nHA_MASTER_KEY=%s\nHA_BOOTSTRAP_TOKEN=%s\n' \
+    "$(openssl rand -base64 32)" \
+    "$(openssl rand -base64 32)" \
+    "$(openssl rand -hex 32)" > .env
+)`,
           },
         ],
       },
       {
         id: 'start',
-        title: 'Start and verify the service',
+        title: 'Start Pontria',
         blocks: [
-          {
-            type: 'p',
-            text: 'Start the Compose stack, then check that the readiness endpoint reports SQLite and the worker as ready. The liveness endpoint only checks that the HTTP process is running.',
-          },
-          {
-            type: 'code',
-            code: 'docker compose -f infra/release/compose.yaml --env-file .env.release up -d\ncurl -fsS http://127.0.0.1:3000/api/v1/health/live\ncurl -fsS http://127.0.0.1:3000/api/v1/health/ready',
-            caption: 'Shell · start and verify',
-          },
-          {
-            type: 'callout',
-            tone: 'tip',
-            text: 'Prefer a single published digest in production. Verify the OCI signature and digest with your supply-chain policy before upgrading.',
-          },
+          { type: 'code', code: 'docker compose up -d --wait\ncurl -fsS http://127.0.0.1:3000/api/v1/health/ready' },
         ],
       },
       {
@@ -122,43 +66,17 @@ export const getStartedPages: DocPage[] = [
           {
             type: 'steps',
             items: [
-              { title: 'Open the panel', text: 'Browse to `http://127.0.0.1:3000` locally or to `BETTER_AUTH_URL`. Because no workspace exists yet, Pontria shows the setup form.' },
-              { title: 'Fill in workspace and account details', text: 'Enter the workspace name, your name, email address, and a password of at least 12 characters.' },
-              { title: 'Paste the bootstrap token', text: 'Use the value of `HA_BOOTSTRAP_TOKEN` from `.env.release`. If the token is refused, confirm it matches the running container environment.' },
-              { title: 'Create the administrator', text: 'Pontria creates the workspace, the admin account, and the audit entry, then signs you in at `/app`.' },
+              { title: 'Open the setup page', text: 'Browse to `http://127.0.0.1:3000`. Enter your workspace and account details, then use the value of `HA_BOOTSTRAP_TOKEN` from `.env`.' },
+              { title: 'Remove the setup token', text: 'After verifying sign-in, remove the `HA_BOOTSTRAP_TOKEN` line from `.env` and run `docker compose up -d --wait` again. Keep the volume, master key, and authentication secret.' },
             ],
-          },
-          {
-            type: 'screenshot',
-            src: '/dashboard/login.webp',
-            alt: 'Pontria login page with email and password fields',
-            caption: 'Once initialized, the setup form is replaced by the normal sign-in form.',
           },
         ],
       },
       {
         id: 'secure',
-        title: 'Remove the bootstrap token and expose safely',
+        title: 'Access Pontria over HTTPS',
         blocks: [
-          {
-            type: 'steps',
-            items: [
-              { title: 'Remove the bootstrap token', text: 'Delete `HA_BOOTSTRAP_TOKEN` from `.env.release` and from your secret manager.' },
-              { title: 'Recreate the container with the same volume', text: 'Reapply Compose keeping the named `/data` volume and the permanent secrets.' },
-              {
-                title: 'Put HTTPS in front',
-                text: 'Configure your reverse proxy to preserve the public origin, forward the SSE stream used by operation logs, and use a longer read timeout for streaming responses.',
-                code: 'docker compose -f infra/release/compose.yaml --env-file .env.release up -d',
-              },
-              { title: 'Confirm the health endpoint again', text: 'Check `/api/v1/health/ready` through the local port, then sign in again through the public HTTPS origin.' },
-            ],
-          },
-          {
-            type: 'callout',
-            tone: 'warning',
-            title: 'Never delete /data to fix a startup issue',
-            text: 'The volume holds the database, vault records, and local backups. Take a consistent control-plane backup first using the built-in backup feature or `node infra/control-plane/backup.mjs`, and store `HA_MASTER_KEY` separately.',
-          },
+          { type: 'p', text: 'For remote access, route HTTPS to the panel through a reverse proxy. Set `BETTER_AUTH_URL` to the exact public HTTPS origin before signing in. Check that the proxy forwards Server-Sent Events for live operation updates.' },
         ],
       },
       {
@@ -168,11 +86,9 @@ export const getStartedPages: DocPage[] = [
           {
             type: 'cards',
             items: [
-              { title: 'Install on Coolify', text: 'Use the public image and Coolify-generated credentials.', href: '/docs/get-started/coolify' },
+              { title: 'Install on Coolify', text: 'Use the Coolify Compose template and generated credentials.', href: '/docs/get-started/coolify' },
+              { title: 'Connect your first server', text: 'Verify the SSH fingerprint and check Docker readiness.', href: '/docs/get-started/first-server' },
               { title: 'Operate Pontria', text: 'Back up, upgrade, and recover the control plane.', href: '/docs/operations/lifecycle#upgrade' },
-              { title: 'Connect your first server', text: 'Add a Linux host, verify its SSH fingerprint, and check Docker readiness.', href: '/docs/get-started/first-server' },
-              { title: 'Deploy your first service', text: 'Launch a catalog tool such as Uptime Kuma through a reviewed plan.', href: '/docs/get-started/first-service' },
-              { title: 'Open-source engine stack', text: 'See every open-source engine Pontria orchestrates and its license.', href: '/docs/core/open-source-stack' },
             ],
           },
         ],
