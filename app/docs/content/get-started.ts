@@ -1,4 +1,3 @@
-import { RELEASE_VERSION } from '../../site-config'
 import type { DocPage } from './types'
 
 export const getStartedPages: DocPage[] = [
@@ -21,7 +20,7 @@ export const getStartedPages: DocPage[] = [
             caption: 'compose.yaml',
             code: `services:
   pontria:
-    image: ghcr.io/pontria/pontria:${RELEASE_VERSION}
+    image: ghcr.io/pontria/pontria:latest
     restart: unless-stopped
     env_file: .env
     ports:
@@ -80,6 +79,14 @@ volumes:
         ],
       },
       {
+        id: 'update',
+        title: 'Update Pontria',
+        blocks: [
+          { type: 'p', text: '`:latest` follows the latest published release, including prereleases. Back up the control plane before updating and keep the same volume and secrets.' },
+          { type: 'code', code: 'docker compose pull pontria\ndocker compose up -d --wait pontria' },
+        ],
+      },
+      {
         id: 'next',
         title: 'Next steps',
         blocks: [
@@ -113,7 +120,7 @@ volumes:
             caption: 'Docker Compose Empty',
             code: `services:
   pontria:
-    image: ghcr.io/pontria/pontria:${RELEASE_VERSION}
+    image: ghcr.io/pontria/pontria:latest
     restart: unless-stopped
     environment:
       - SERVICE_URL_PONTRIA_3000
@@ -156,7 +163,7 @@ volumes:
         id: 'verify',
         title: 'Verify and upgrade',
         blocks: [
-          { type: 'p', text: 'Check `/api/v1/health/ready` over HTTPS and confirm that live operation updates reach the browser. For an upgrade, change the image tag and redeploy the same resource with its existing volume.' },
+          { type: 'p', text: 'Check `/api/v1/health/ready` over HTTPS and confirm that live operation updates reach the browser. Use **Pull latest and restart** to apply a new release to the same resource. Keep the existing volume. To pin an installation, replace `:latest` with a version tag or digest.' },
           { type: 'p', text: 'The image was verified on a fresh standalone Docker Compose deployment. Verify generated variables, HTTPS sign-in, and streaming on your Coolify instance.' },
           { type: 'cards', items: [
             { title: 'Install with Docker Compose', text: 'Set up Pontria on a standalone Docker host.', href: '/docs/get-started/install' },
