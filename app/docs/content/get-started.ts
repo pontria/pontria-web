@@ -1,9 +1,10 @@
+import { APP_REPO_URL, RELEASE_VERSION } from '../../site-config'
 import type { DocPage } from './types'
 
 export const getStartedPages: DocPage[] = [
   {
     slug: 'install',
-    title: 'Install Pontria',
+    title: 'Install Pontria with Docker Compose',
     description: 'Run the self-hosted control plane with Docker Compose, create the first administrator, and verify the service.',
     engines: [
       { name: 'Docker Engine', role: 'Builds and runs the control plane container' },
@@ -48,12 +49,12 @@ export const getStartedPages: DocPage[] = [
           },
           {
             type: 'code',
-            code: 'git clone <repository-url> pontria\ncd pontria\ncp infra/release/release.env.example .env.release',
+            code: 'git clone ' + APP_REPO_URL + ' pontria\ncd pontria\ncp infra/release/release.env.example .env.release',
             caption: 'Shell · repository root',
           },
           {
             type: 'p',
-            text: 'Building locally uses the multi-stage `infra/control-plane/Dockerfile` and produces a non-root image named `pontria:local`.',
+            text: 'The optional local build uses `infra/control-plane/Dockerfile` and produces a non-root image named `pontria:local`.',
           },
           {
             type: 'code',
@@ -74,7 +75,7 @@ export const getStartedPages: DocPage[] = [
             type: 'table',
             head: ['Variable', 'What to enter'],
             rows: [
-              ['`HA_MANAGER_IMAGE`', 'Set to `pontria:local` for a local build, or to a pinned `ghcr.io/...@sha256:...` digest.'],
+              ['`HA_MANAGER_IMAGE`', 'Use the public release image by default. Set to `pontria:local` for a local build, or pin the published digest.'],
               ['`BETTER_AUTH_URL`', 'Exact public origin of the panel, for example `https://pontria.example.com`. Use HTTPS behind a reverse proxy.'],
               ['`BETTER_AUTH_SECRET`', 'At least 32 random bytes. The `_FILE` variant is supported.'],
               ['`HA_MASTER_KEY`', '32 random bytes encoded in base64. Store it separately from `/data` and from backups.'],
@@ -167,11 +168,84 @@ export const getStartedPages: DocPage[] = [
           {
             type: 'cards',
             items: [
+              { title: 'Install on Coolify', text: 'Use the public image and Coolify-generated credentials.', href: '/docs/get-started/coolify' },
+              { title: 'Operate Pontria', text: 'Back up, upgrade, and recover the control plane.', href: '/docs/operations/lifecycle#upgrade' },
               { title: 'Connect your first server', text: 'Add a Linux host, verify its SSH fingerprint, and check Docker readiness.', href: '/docs/get-started/first-server' },
               { title: 'Deploy your first service', text: 'Launch a catalog tool such as Uptime Kuma through a reviewed plan.', href: '/docs/get-started/first-service' },
               { title: 'Open-source engine stack', text: 'See every open-source engine Pontria orchestrates and its license.', href: '/docs/core/open-source-stack' },
             ],
           },
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'coolify',
+    title: 'Install Pontria on Coolify',
+    navTitle: 'Coolify',
+    description: 'Deploy the public Pontria image with Coolify, set up HTTPS, and create the first administrator.',
+    intro: [
+      'Create a Docker Compose Empty resource in your Coolify project. The template runs the Pontria panel and worker in one container and keeps SQLite and the vault on the persistent /data volume.',
+    ],
+    sections: [
+      {
+        id: 'compose',
+        title: 'Compose template',
+        blocks: [
+          {
+            type: 'code',
+            caption: 'Docker Compose Empty',
+            code: `services:
+  pontria:
+    image: ghcr.io/pontria/pontria:${RELEASE_VERSION}
+    restart: unless-stopped
+    environment:
+      - SERVICE_URL_PONTRIA_3000
+      - BETTER_AUTH_URL=\${SERVICE_URL_PONTRIA_3000}
+      - BETTER_AUTH_SECRET=\${SERVICE_PASSWORD_64_PONTRIAAUTH}
+      - HA_BOOTSTRAP_TOKEN=\${SERVICE_PASSWORD_64_PONTRIASETUP}
+      - HA_MASTER_KEY=\${HA_MASTER_KEY:?}
+      - PORT=3000
+      - DATABASE_URL=file:/data/ha-manager.sqlite
+    volumes:
+      - pontria-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/api/v1/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    stop_grace_period: 30s
+
+volumes:
+  pontria-data:`,
+          },
+        ],
+      },
+      {
+        id: 'setup',
+        title: 'Configure and deploy',
+        blocks: [
+          {
+            type: 'steps',
+            items: [
+              { title: 'Assign an HTTPS domain', text: 'In Coolify, route the domain for the `pontria` component to internal port `3000`. Check that `BETTER_AUTH_URL` resolves to the exact public origin, such as `https://panel.example.com`.' },
+              { title: 'Set the master key', text: 'Generate a key with `openssl rand -base64 32`, set `HA_MASTER_KEY` in Coolify, and store a copy separately from the volume and its backups. Coolify generates the authentication secret and first setup token.' },
+              { title: 'Deploy and create the administrator', text: 'Wait for Healthy, then open the domain and use `SERVICE_PASSWORD_64_PONTRIASETUP` to complete setup. After sign-in works, remove the `HA_BOOTSTRAP_TOKEN` entry from the Compose template and redeploy with the same volume and permanent secrets.' },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'verify',
+        title: 'Verify and upgrade',
+        blocks: [
+          { type: 'p', text: 'Check `/api/v1/health/ready` over HTTPS and confirm that live operation updates reach the browser. For an upgrade, change the image tag and redeploy the same resource with its existing volume.' },
+          { type: 'p', text: 'The image was verified on a fresh standalone Docker Compose deployment. Verify generated variables, HTTPS sign-in, and streaming on your Coolify instance.' },
+          { type: 'cards', items: [
+            { title: 'Install with Docker Compose', text: 'Set up Pontria on a standalone Docker host.', href: '/docs/get-started/install' },
+            { title: 'Operate Pontria', text: 'Back up, upgrade, and recover the control plane.', href: '/docs/operations/lifecycle#upgrade' },
+          ] },
         ],
       },
     ],

@@ -51,7 +51,7 @@ export default function Docs() {
       <section id="start" className="docs-section">
         <div className="docs-section-heading">
           <h2>Start here</h2>
-          <p>From the first container to a verified deployment in three tutorials.</p>
+          <p>Choose an installation method, then connect a host and deploy your first service.</p>
         </div>
         <div className="docs-start-grid">
           {starts.map((guide) => (
