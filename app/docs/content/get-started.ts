@@ -6,9 +6,9 @@ export const getStartedPages: DocPage[] = [
     slug: 'install',
     title: 'Install Pontria with Docker Compose',
     description: 'Start Pontria from its public Docker image and create the first administrator.',
-    image: { src: '/dashboard/overview.webp', alt: 'Pontria overview after installation' },
     intro: [
-      'You need Docker Engine and Docker Compose. The public image includes the panel and worker, and the named volume stores the SQLite database and encrypted secrets.',
+      'Deploy the Pontria control plane on a Linux host with Docker Engine, Docker Compose, and an HTTPS reverse proxy. The published image includes the panel and worker. The named volume stores the SQLite database and encrypted secrets.',
+      'Review the [public alpha limitations](/docs/help/status) before connecting important infrastructure.',
     ],
     sections: [
       {
@@ -38,13 +38,13 @@ volumes:
         id: 'configure',
         title: 'Generate the setup credentials',
         blocks: [
-          { type: 'p', text: 'Run this once in the same directory. Save the master key separately from the data volume and backups.' },
+          { type: 'p', text: 'Run this once in the same directory. Save the master key separately from the data volume and backups. Set `BETTER_AUTH_URL` to your exact public HTTPS origin before starting Pontria.' },
           {
             type: 'code',
             code: `(
   set -eC
   umask 077
-  printf 'BETTER_AUTH_URL=http://127.0.0.1:3000\nBETTER_AUTH_SECRET=%s\nHA_MASTER_KEY=%s\nHA_BOOTSTRAP_TOKEN=%s\n' \
+  printf 'BETTER_AUTH_URL=https://pontria.example.com\nBETTER_AUTH_SECRET=%s\nHA_MASTER_KEY=%s\nHA_BOOTSTRAP_TOKEN=%s\n' \
     "$(openssl rand -base64 32)" \
     "$(openssl rand -base64 32)" \
     "$(openssl rand -hex 32)" > .env
@@ -60,23 +60,23 @@ volumes:
         ],
       },
       {
+        id: 'secure',
+        title: 'Route HTTPS to the panel',
+        blocks: [
+          { type: 'p', text: 'Configure the reverse proxy on the Docker host to forward requests to `127.0.0.1:3000`. Keep the same hostname as `BETTER_AUTH_URL` and allow Server-Sent Events for live operation updates. Verify `/api/v1/health/ready` through the public HTTPS URL before creating the administrator.' },
+        ],
+      },
+      {
         id: 'administrator',
         title: 'Create the first administrator',
         blocks: [
           {
             type: 'steps',
             items: [
-              { title: 'Open the setup page', text: 'Browse to `http://127.0.0.1:3000`. Enter your workspace and account details, then use the value of `HA_BOOTSTRAP_TOKEN` from `.env`.' },
+              { title: 'Open the setup page', text: 'Open your public HTTPS domain. Enter your workspace and account details, then use the value of `HA_BOOTSTRAP_TOKEN` from `.env`.' },
               { title: 'Remove the setup token', text: 'After verifying sign-in, remove the `HA_BOOTSTRAP_TOKEN` line from `.env` and run `docker compose up -d --wait` again. Keep the volume, master key, and authentication secret.' },
             ],
           },
-        ],
-      },
-      {
-        id: 'secure',
-        title: 'Access Pontria over HTTPS',
-        blocks: [
-          { type: 'p', text: 'For remote access, route HTTPS to the panel through a reverse proxy. Set `BETTER_AUTH_URL` to the exact public HTTPS origin before signing in. Check that the proxy forwards Server-Sent Events for live operation updates.' },
         ],
       },
       {
@@ -87,7 +87,6 @@ volumes:
             type: 'cards',
             items: [
               { title: 'Install on Coolify', text: 'Use the Coolify Compose template and generated credentials.', href: '/docs/get-started/coolify' },
-              { title: 'Connect your first server', text: 'Verify the SSH fingerprint and check Docker readiness.', href: '/docs/get-started/first-server' },
               { title: 'Operate Pontria', text: 'Back up, upgrade, and recover the control plane.', href: '/docs/operations/lifecycle#upgrade' },
             ],
           },
@@ -102,6 +101,7 @@ volumes:
     description: 'Deploy the public Pontria image with Coolify, set up HTTPS, and create the first administrator.',
     intro: [
       'Create a Docker Compose Empty resource in your Coolify project. The template runs the Pontria panel and worker in one container and keeps SQLite and the vault on the persistent /data volume.',
+      'Review the [public alpha limitations](/docs/help/status) before connecting important infrastructure.',
     ],
     sections: [
       {
@@ -162,232 +162,6 @@ volumes:
             { title: 'Install with Docker Compose', text: 'Set up Pontria on a standalone Docker host.', href: '/docs/get-started/install' },
             { title: 'Operate Pontria', text: 'Back up, upgrade, and recover the control plane.', href: '/docs/operations/lifecycle#upgrade' },
           ] },
-        ],
-      },
-    ],
-  },
-  {
-    slug: 'first-server',
-    title: 'Connect your first server',
-    description: 'Register a Linux host, install the panel SSH key, verify the host fingerprint, and check Docker and Compose.',
-    engines: [
-      { name: 'OpenSSH', role: 'Key-based login and host fingerprint verification' },
-      { name: 'SFTP', role: 'Read-only verification transfer and config staging' },
-      { name: 'Docker Engine + Compose', role: 'Required on the managed host' },
-    ],
-    image: { src: '/dashboard/servers.webp', alt: 'Pontria Servers inventory showing SSH and Docker status per host' },
-    intro: [
-      'Pontria manages Linux hosts without installing an agent. The worker connects over OpenSSH, verifies the host key, checks Docker Engine and Compose, and reads live CPU, memory, and network usage directly from `/proc` while the server page is open.',
-      'Follow this tutorial to register a host, establish trust, install missing prerequisites, and run diagnostics.',
-    ],
-    sections: [
-      {
-        id: 'requirements',
-        title: 'Host requirements',
-        blocks: [
-          {
-            type: 'list',
-            items: [
-              'Linux with an OpenSSH server and SFTP access.',
-              'A dedicated SSH account with `root` or passwordless `sudo -n` if Pontria should install Docker and Compose automatically. Otherwise install them manually in advance.',
-              'Network reachability from the control plane over the direct route, a private network, or an already verified bastion.',
-              'For HA clusters, a logical failure domain name such as `eu-west-a` for each host.',
-            ],
-          },
-        ],
-      },
-      {
-        id: 'register',
-        title: 'Register the host',
-        blocks: [
-          {
-            type: 'steps',
-            items: [
-              { title: 'Open Servers', text: 'Select **Servers** in the sidebar, then click **Add server**.' },
-              { title: 'Enter connection details', text: 'Set the server name, IP address or hostname, SSH port (default 22), and dedicated SSH account. Enter the address without `http://` or `https://`.' },
-              { title: 'Choose the SSH path', text: 'Pick **Direct**, **Private network**, or **Via bastion** with an already verified bastion in the same workspace. The allowed network is inferred from the address.' },
-              { title: 'Add the failure domain (optional)', text: 'Expand **Advanced options (high availability)** and set a logical failure domain such as `eu-west-a`. It is optional for a standalone host but required with distinct values for HA cluster nodes.' },
-              { title: 'Create the server', text: 'Click **Create server**. Pontria opens the server details page so you can finish the connection.' },
-            ],
-          },
-          {
-            type: 'callout',
-            tone: 'note',
-            text: 'If another server already uses the same address and port, the form warns **Server already present** but still allows continuing, which is useful for a test. Avoid duplicates in normal use.',
-          },
-        ],
-      },
-      {
-        id: 'verify',
-        title: 'Install the panel key and verify the host',
-        blocks: [
-          {
-            type: 'steps',
-            items: [
-              { title: 'Copy the panel public key', text: 'On the server details page, use the copy button next to **Panel public key**.' },
-              { title: 'Add it to authorized_keys', text: 'On the server, add the key to `~/.ssh/authorized_keys` for the dedicated account. Keep `.ssh` at mode 700 and `authorized_keys` at mode 600.' },
-              { title: 'Click Verify and connect', text: 'Pontria opens an SSH session and a verification SFTP transfer. On the first successful exchange it approves and stores the host fingerprint, then checks that fingerprint on every later connection.' },
-              { title: 'Confirm Docker and Compose', text: 'If Docker is missing and the account is root or has passwordless sudo, Pontria installs Docker Engine and Compose with the distribution package manager. Otherwise it shows the manual action required.' },
-            ],
-          },
-          {
-            type: 'code',
-            code: 'cat /etc/ssh/ssh_host_ed25519_key.pub\nssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub',
-            caption: 'Trusted server console · optional out-of-band fingerprint check',
-          },
-          {
-            type: 'callout',
-            tone: 'tip',
-            title: 'Pin the fingerprint out of band if you prefer',
-            text: 'Open **Manual fingerprint verification (advanced)** in the server security panel to paste the Ed25519 host public key and its `SHA256:` fingerprint before any connection. Compare them from a trusted console, never from the same channel you are trying to secure.',
-          },
-        ],
-      },
-      {
-        id: 'diagnostics',
-        title: 'Check the server details',
-        blocks: [
-          {
-            type: 'p',
-            text: 'A verified server page shows the connection state, SFTP transfer status, Docker version, operating system, architecture, CPU count, memory, free disk, Compose version, network address, listening ports, and live usage. Use **Test connection** or rerun verification after changing keys or network rules.',
-          },
-          {
-            type: 'screenshot',
-            src: '/dashboard/server-detail.webp',
-            alt: 'Pontria server details page showing SSH connection, SFTP verification, Docker version, system facts and usage panel',
-            caption: 'The server details page groups connection health, system facts, usage, security and keys, and deletion.',
-          },
-          {
-            type: 'p',
-            text: 'Usage samples are read over SSH only while the page is open and visible. Closing the page, switching servers, or hiding the tab stops collection, and no sample is stored.',
-          },
-          {
-            type: 'list',
-            items: [
-              '**Renew SSH key**: add the new public key to the host, test it in a separate session, remove the old entry, confirm rotation, and let Pontria verify rejection of the old key.',
-              '**Disable access**: suspend diagnostics and perform the controlled withdrawal of the panel key. Confirm removal on the host so the worker observes rejection before deleting the vault secret.',
-              '**Regenerate access key**: create a fresh identity after removal, then install the new public key and click **Verify and connect**.',
-            ],
-          },
-        ],
-      },
-      {
-        id: 'next',
-        title: 'Next steps',
-        blocks: [
-          {
-            type: 'cards',
-            items: [
-              { title: 'Deploy your first service', text: 'Use a verified server to launch a Docker template through a plan.', href: '/docs/get-started/first-service' },
-              { title: 'Server inventory guide', text: 'Keys rotation, diagnostics, networks, and failure domains in depth.', href: '/docs/infrastructure/servers' },
-              { title: 'Networks', text: 'Declare the private CIDRs and allowed endpoints used by clusters.', href: '/docs/infrastructure/networks' },
-            ],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    slug: 'first-service',
-    title: 'Deploy your first service',
-    description: 'Deploy a Docker catalog tool such as Uptime Kuma through a reviewed plan and open it through an SSH tunnel.',
-    engines: [
-      { name: 'Docker Engine + Compose', role: 'Runs each service in an isolated project' },
-      { name: 'Uptime Kuma', role: 'Example catalog template (MIT)' },
-      { name: 'OpenSSH', role: 'Private local port forwarding for tool access' },
-    ],
-    image: { src: '/dashboard/deployments.webp', alt: 'Pontria deployments list with service status and template controls' },
-    intro: [
-      'Pontria turns Docker deployment into a reviewable plan. You choose a versioned template or a custom stateless service, preview the exact changes, confirm the plan, and follow the operation log while the worker applies it over OpenSSH/SFTP.',
-      'In this tutorial you deploy Uptime Kuma from the built-in catalog on a verified server.',
-    ],
-    sections: [
-      {
-        id: 'requirements',
-        title: 'Before you deploy',
-        blocks: [
-          {
-            type: 'list',
-            items: [
-              'A server with a verified SSH connection and a recent diagnostic (see [Connect your first server](/docs/get-started/first-server)).',
-              'Docker Engine and Docker Compose available in a non-expired host observation.',
-              'A free published port on the host if you want to open the tool later.',
-            ],
-          },
-        ],
-      },
-      {
-        id: 'template',
-        title: 'Choose a template',
-        blocks: [
-          {
-            type: 'steps',
-            items: [
-              { title: 'Open Deployments', text: 'Select **Deployments** in the sidebar and click **Deploy**.' },
-              { title: 'Pick From a template', text: 'Browse the catalog of six ready-to-deploy open-source tools: Uptime Kuma, Adminer, pgAdmin 4, pgweb, Gotify, and Databasus. Select **Uptime Kuma**.' },
-              { title: 'Set name and target', text: 'Enter a unique deployment name, such as `uptime`, choose the verified target server, and set the published port. The default bind address is `127.0.0.1` (**SSH tunnel (loopback)**), which is the safest choice.' },
-              { title: 'Fill variables and secrets', text: 'Provide required template variables and secrets. Secrets are encrypted in the Pontria vault with AES-256-GCM and are never displayed again after creation.' },
-            ],
-          },
-          {
-            type: 'callout',
-            tone: 'tip',
-            text: 'If you select `0.0.0.0` (**Network (all interfaces)**), Pontria warns you explicitly. Protect the published port with a firewall, VPN, or TLS reverse proxy and authentication.',
-          },
-        ],
-      },
-      {
-        id: 'plan',
-        title: 'Review and apply the plan',
-        blocks: [
-          {
-            type: 'steps',
-            items: [
-              { title: 'Click Preview plan', text: 'Pontria creates an immutable plan with a SHA-256 fingerprint, generation, expiration after 15 minutes, diff, risks, and blocking prerequisites.' },
-              { title: 'Read the plan review', text: 'Check the target server, image digest, published port, bind address, volume, variables, and warnings. Confirmation stays disabled while a blocking prerequisite exists.' },
-              { title: 'Confirm and apply', text: 'Tick **I confirm applying this plan to the target resource** and click **Apply plan**. The worker reserves the port, stages a private Compose file over SFTP, validates it with `docker compose config`, and applies it under a remote `flock`.' },
-              { title: 'Follow the operation', text: 'Watch the compact progress panel and the event log. A second apply with unchanged configuration is idempotent and does not recreate the container.' },
-            ],
-          },
-          {
-            type: 'screenshot',
-            src: '/dashboard/deployment-detail.webp',
-            alt: 'Pontria deployment details page showing state, declared configuration, SSH tunnel command and open tool button',
-            caption: 'The deployment page shows the observed generation, container state, configuration, and access instructions.',
-          },
-        ],
-      },
-      {
-        id: 'access',
-        title: 'Open the tool',
-        blocks: [
-          {
-            type: 'p',
-            text: 'When the deployment publishes to loopback, the tool page shows a ready-to-copy SSH tunnel command and an **Open tool** button. The tool listens only on the server loopback interface and is reachable at the local address shown on the page without opening a port on the host network.',
-          },
-          {
-            type: 'code',
-            code: 'ssh -N -L 18080:127.0.0.1:18080 -p 22 ha-admin@203.0.113.10',
-            caption: 'Example · run the exact command shown on your deployment page',
-          },
-          {
-            type: 'p',
-            text: 'If the published address is `0.0.0.0`, Pontria provides the direct URL `http://<server-address>:<port>` and reminds you that firewall rules and TLS/authentication remain your responsibility.',
-          },
-        ],
-      },
-      {
-        id: 'next',
-        title: 'Next steps',
-        blocks: [
-          {
-            type: 'cards',
-            items: [
-              { title: 'Docker deployments guide', text: 'Custom services, editing, removal, retained volumes, purge, and deletion from the list.', href: '/docs/infrastructure/deployments' },
-              { title: 'Access points', text: 'Add HAProxy or PgBouncer in front of PostgreSQL clusters.', href: '/docs/connectivity/access-points' },
-              { title: 'Backups', text: 'Protect PostgreSQL with pgBackRest, Redis with RDB, and the control plane with SQLite backups.', href: '/docs/operations/backups' },
-            ],
-          },
         ],
       },
     ],

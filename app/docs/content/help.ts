@@ -47,7 +47,7 @@ export const helpPages: DocPage[] = [
               '**No production certification**: run your own backups, switchover tests, and restore drills before important use.',
               '**Redis**: replication is asynchronous (no RPO 0) and no Redis PITR is offered. The Redis proxy is disabled; clients use native Sentinel.',
               '**PostgreSQL**: hardware watchdog in `required` mode is blocked at preflight because fencing is not certified. Scheduled PostgreSQL backups work autonomously outside the panel; Redis and control-plane scheduled backups depend on the worker.',
-              '**Release publication**: the GitHub Release workflow publishes a multi-arch GHCR image with provenance, SBOM, and cosign keyless signature. Validate the published image in your environment before production use; local release builds with `scripts/release.sh` require `syft` and `cosign`.',
+              '**Release publication**: the GitHub Release workflow publishes a multi-arch GHCR image with provenance, SBOM, and cosign keyless signature. Validate the published image in your environment before production use.',
               '**Reverse proxy and SSE**: HTTPS reverse proxy deployments must preserve the public origin and SSE streaming connections; this setup is not validated for every proxy.',
               '**Purges and rotations**: real volume purges, credential rotations, and image publication must be validated in your environment; always start on disposable lab volumes.',
             ],

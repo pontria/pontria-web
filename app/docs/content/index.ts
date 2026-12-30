@@ -14,7 +14,7 @@ export const categories: DocCategory[] = [
   {
     id: 'get-started',
     title: 'Get started',
-    description: 'Install the control plane, connect a host, and deploy your first service.',
+    description: 'Deploy the control plane with Docker Compose or Coolify.',
     pages: getStartedPages,
   },
   {

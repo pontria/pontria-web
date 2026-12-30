@@ -1,7 +1,7 @@
 import { DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/docs/page'
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 
 import { DocBlocks } from '../blocks'
 import { allPages, getPage } from '../content'
@@ -9,12 +9,22 @@ import { ZoomableImage } from '../zoomable-image'
 
 type Props = { params: Promise<{ slug: string[] }> }
 
+const movedPages = new Map([
+  ['get-started/first-server', '/docs/infrastructure/servers'],
+  ['get-started/first-service', '/docs/infrastructure/deployments'],
+])
+
 export function generateStaticParams() {
-  return allPages.map(({ slug }) => ({ slug }))
+  return [
+    ...allPages.map(({ slug }) => ({ slug })),
+    ...Array.from(movedPages.keys(), (path) => ({ slug: path.split('/') })),
+  ]
 }
 
 async function resolvePage(params: Props['params']) {
   const { slug } = await params
+  const moved = movedPages.get(slug.join('/'))
+  if (moved) permanentRedirect(moved)
   const entry = getPage(slug)
   if (!entry) notFound()
   return entry
@@ -35,7 +45,7 @@ export default async function DocPageRoute({ params }: Props) {
         <nav className="doc-breadcrumb" aria-label="Breadcrumb">
           <Link href="/docs">Docs</Link>
           <span aria-hidden="true">/</span>
-          <Link href={'/docs#' + category.id}>{category.title}</Link>
+          <span>{category.title}</span>
         </nav>
         <DocsTitle>{page.title}</DocsTitle>
         <DocsDescription>{page.description}</DocsDescription>
